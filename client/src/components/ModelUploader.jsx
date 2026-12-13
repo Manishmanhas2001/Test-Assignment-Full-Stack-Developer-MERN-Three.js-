@@ -1,18 +1,44 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { MAX_MODEL_FILE_SIZE_MB } from '../utils/fileValidation.js';
 
-function ModelUploader({ onFileSelect }) {
+function ModelUploader({ onFileSelect, errorMessage }) {
   const fileInputRef = useRef(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const handleClick = () => {
     fileInputRef.current?.click();
   };
 
-  const handleChange = (event) => {
-    const file = event.target.files?.[0];
+  const processFile = (file) => {
     if (file && onFileSelect) {
       onFileSelect(file);
     }
+  };
+
+  const handleChange = (event) => {
+    const file = event.target.files?.[0];
+    processFile(file);
     event.target.value = '';
+  };
+
+  const handleDragOver = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(false);
+    const file = event.dataTransfer?.files?.[0];
+    processFile(file);
   };
 
   return (
@@ -28,24 +54,54 @@ function ModelUploader({ onFileSelect }) {
       <button
         type="button"
         onClick={handleClick}
-        className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-700 bg-zinc-800/50 hover:bg-zinc-800 hover:border-indigo-400/60 px-4 py-3 text-sm font-medium text-zinc-100 transition-colors"
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`w-full flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-4 py-4 text-center transition-colors ${
+          isDragging
+            ? 'border-indigo-400 bg-indigo-500/10 text-indigo-200'
+            : 'border-zinc-700 bg-zinc-800/50 hover:bg-zinc-800 hover:border-indigo-400/60 text-zinc-100'
+        }`}
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          className="w-4 h-4 text-indigo-400"
-          aria-hidden="true"
-        >
-          <path d="M12 16V4m0 0l-4 4m4-4l4 4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" strokeLinecap="round" />
-        </svg>
-        <span>Upload 3D Model</span>
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            className="w-4 h-4 text-indigo-400"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 16V4m0 0l-4 4m4-4l4 4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>{isDragging ? 'Drop 3D model here' : 'Upload 3D Model'}</span>
+        </div>
+        <span className="text-[11px] text-zinc-400">
+          Click or drag &amp; drop (.glb / .gltf, max {MAX_MODEL_FILE_SIZE_MB} MB)
+        </span>
       </button>
+
+      {errorMessage && (
+        <p
+          role="alert"
+          className="rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300"
+        >
+          {errorMessage}
+        </p>
+      )}
+
       <p className="text-[11px] text-zinc-500 leading-snug">
-        Supports <span className="text-zinc-300">.glb</span> (recommended) and
-        self-contained <span className="text-zinc-300">.gltf</span> files.
+        Use <span className="text-zinc-300">.glb</span> for best compatibility.
+        External-resource <span className="text-zinc-300">.gltf</span> files
+        require embedded buffers/textures.
       </p>
     </div>
   );

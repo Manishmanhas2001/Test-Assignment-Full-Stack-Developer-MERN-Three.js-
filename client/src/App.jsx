@@ -1,20 +1,25 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import ModelViewer from './components/ModelViewer.jsx';
 import ViewerControls from './components/ViewerControls.jsx';
+import { validateModelFile } from './utils/fileValidation.js';
 
 const DEFAULT_MODEL = {
   fileName: 'sample-product.glb',
   fileType: 'glb',
+  fileSize: 32356,
   url: '/models/sample-product.glb',
+  isBlob: false,
 };
 
 function App() {
   const [backgroundColor, setBackgroundColor] = useState('#18181b');
   const [wireframe, setWireframe] = useState(false);
   const [modelInfo, setModelInfo] = useState(DEFAULT_MODEL);
+  const [uploadError, setUploadError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [resetTrigger, setResetTrigger] = useState(0);
+  const [zoomAction, setZoomAction] = useState({ direction: 'in', seq: 0 });
   const [statusMessage, setStatusMessage] = useState('');
   const toastTimerRef = useRef(null);
 
@@ -23,17 +28,43 @@ function App() {
     window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
       setStatusMessage('');
-    }, 2500);
+    }, 3000);
   };
 
+  useEffect(() => {
+    const currentUrl = modelInfo.url;
+    return () => {
+      if (modelInfo.isBlob && currentUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(currentUrl);
+      }
+    };
+  }, [modelInfo.url, modelInfo.isBlob]);
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const handleFileSelect = (file) => {
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'glb';
-    setModelInfo((prev) => ({
-      ...prev,
+    const validation = validateModelFile(file);
+    if (!validation.valid) {
+      setUploadError(validation.error);
+      return;
+    }
+
+    setUploadError('');
+    const objectUrl = URL.createObjectURL(file);
+
+    setModelInfo({
       fileName: file.name,
-      fileType: ext,
-    }));
-    showTransientStatus(`Selected "${file.name}" (upload & preview wiring in Phase 5/9)`);
+      fileType: validation.extension,
+      fileSize: file.size,
+      url: objectUrl,
+      isBlob: true,
+    });
+    setResetTrigger((prev) => prev + 1);
+    showTransientStatus(`Previewing "${file.name}" locally (API upload connects in Phase 9)`);
   };
 
   const handleResetView = () => {
@@ -41,16 +72,17 @@ function App() {
   };
 
   const handleResetToDefault = () => {
+    setUploadError('');
     setModelInfo(DEFAULT_MODEL);
     setResetTrigger((prev) => prev + 1);
   };
 
   const handleZoomIn = () => {
-    showTransientStatus('Zoom controls will connect to OrbitControls in Phase 5');
+    setZoomAction((prev) => ({ direction: 'in', seq: prev.seq + 1 }));
   };
 
   const handleZoomOut = () => {
-    showTransientStatus('Zoom controls will connect to OrbitControls in Phase 5');
+    setZoomAction((prev) => ({ direction: 'out', seq: prev.seq + 1 }));
   };
 
   const handleSaveSettings = () => {
@@ -72,6 +104,7 @@ function App() {
           wireframe={wireframe}
           modelInfo={modelInfo}
           resetTrigger={resetTrigger}
+          zoomAction={zoomAction}
           onResetView={handleResetView}
           onResetToDefault={handleResetToDefault}
         />
@@ -86,7 +119,10 @@ function App() {
           onResetView={handleResetView}
           onSaveSettings={handleSaveSettings}
           onFileSelect={handleFileSelect}
+          onRestoreSample={handleResetToDefault}
+          uploadError={uploadError}
           modelInfo={modelInfo}
+          isCustomModel={modelInfo.isBlob}
           isOpen={isSidebarOpen}
         />
 

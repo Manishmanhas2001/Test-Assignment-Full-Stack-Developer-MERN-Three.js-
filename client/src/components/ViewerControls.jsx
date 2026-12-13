@@ -1,4 +1,5 @@
 import ModelUploader from './ModelUploader.jsx';
+import { formatFileSize } from '../utils/fileValidation.js';
 
 const BACKGROUND_PRESETS = [
   { label: 'Studio Dark', value: '#18181b' },
@@ -17,7 +18,10 @@ function ViewerControls({
   onResetView,
   onSaveSettings,
   onFileSelect,
+  onRestoreSample,
+  uploadError,
   modelInfo,
+  isCustomModel,
   isOpen,
 }) {
   return (
@@ -30,20 +34,45 @@ function ViewerControls({
       <div className="p-5 space-y-6 flex-1">
         {/* Upload Section */}
         <section className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            Product Model
-          </h2>
-          <ModelUploader onFileSelect={onFileSelect} />
-          <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2.5 space-y-1">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Product Model
+            </h2>
+            {isCustomModel && (
+              <button
+                type="button"
+                onClick={onRestoreSample}
+                className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
+              >
+                Use Sample
+              </button>
+            )}
+          </div>
+
+          <ModelUploader
+            onFileSelect={onFileSelect}
+            errorMessage={uploadError}
+          />
+
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-zinc-400">File</span>
-              <span className="font-medium text-zinc-200 truncate max-w-[170px]">
+              <span
+                title={modelInfo.fileName}
+                className="font-medium text-zinc-200 truncate max-w-[170px]"
+              >
                 {modelInfo.fileName}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-zinc-400">Format</span>
               <span className="uppercase text-zinc-300">{modelInfo.fileType}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-zinc-400">Size</span>
+              <span className="text-zinc-300">
+                {formatFileSize(modelInfo.fileSize)}
+              </span>
             </div>
           </div>
         </section>
@@ -139,14 +168,14 @@ function ViewerControls({
             <button
               type="button"
               onClick={onZoomIn}
-              className="rounded-lg border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
+              className="rounded-lg border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 active:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
             >
               Zoom In (+)
             </button>
             <button
               type="button"
               onClick={onZoomOut}
-              className="rounded-lg border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
+              className="rounded-lg border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 active:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
             >
               Zoom Out (-)
             </button>
@@ -154,7 +183,7 @@ function ViewerControls({
           <button
             type="button"
             onClick={onResetView}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-800/40 hover:bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
+            className="w-full rounded-lg border border-zinc-700 bg-zinc-800/40 hover:bg-zinc-800 active:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
           >
             Reset Camera View
           </button>

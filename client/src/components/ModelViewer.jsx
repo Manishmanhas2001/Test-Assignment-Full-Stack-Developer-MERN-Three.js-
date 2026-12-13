@@ -4,8 +4,11 @@ import { Environment, Grid, Lightformer, OrbitControls } from '@react-three/drei
 import * as THREE from 'three';
 import LoadedModel from './LoadedModel.jsx';
 import ViewerErrorBoundary from './ViewerErrorBoundary.jsx';
+import { isLightHexColor } from '../utils/fileValidation.js';
 
 const DEFAULT_CAMERA_OFFSET = new THREE.Vector3(2.8, 1.9, 3.2);
+const MIN_CAMERA_DISTANCE = 1.1;
+const MAX_CAMERA_DISTANCE = 14;
 
 function SuspenseTracker({ onLoadingChange }) {
   useEffect(() => {
@@ -65,12 +68,15 @@ function ModelViewer({
   wireframe,
   modelInfo,
   resetTrigger,
+  zoomAction,
   onResetView,
   onResetToDefault,
 }) {
   const controlsRef = useRef(null);
   const [targetY, setTargetY] = useState(0.75);
   const [isLoading, setIsLoading] = useState(false);
+
+  const isLightBg = isLightHexColor(backgroundColor);
 
   const applyCameraReset = useCallback((centerYValue) => {
     const controls = controlsRef.current;
@@ -98,6 +104,28 @@ function ModelViewer({
       applyCameraReset(targetY);
     }
   }, [resetTrigger, targetY, applyCameraReset]);
+
+  useEffect(() => {
+    if (!zoomAction || zoomAction.seq === 0) return;
+    const controls = controlsRef.current;
+    if (!controls) return;
+
+    const camera = controls.object;
+    const offset = camera.position.clone().sub(controls.target);
+    const currentDist = offset.length();
+    if (currentDist === 0) return;
+
+    const factor = zoomAction.direction === 'in' ? 0.8 : 1.25;
+    const nextDist = THREE.MathUtils.clamp(
+      currentDist * factor,
+      MIN_CAMERA_DISTANCE,
+      MAX_CAMERA_DISTANCE
+    );
+
+    offset.setLength(nextDist);
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+  }, [zoomAction]);
 
   return (
     <section
@@ -147,7 +175,7 @@ function ModelViewer({
             receiveShadow
           >
             <planeGeometry args={[20, 20]} />
-            <shadowMaterial transparent opacity={0.28} />
+            <shadowMaterial transparent opacity={isLightBg ? 0.16 : 0.28} />
           </mesh>
 
           <Grid
@@ -155,10 +183,10 @@ function ModelViewer({
             args={[14, 14]}
             cellSize={0.5}
             cellThickness={0.6}
-            cellColor="#52525b"
+            cellColor={isLightBg ? '#a1a1aa' : '#52525b'}
             sectionSize={2}
             sectionThickness={1}
-            sectionColor="#71717a"
+            sectionColor={isLightBg ? '#71717a' : '#71717a'}
             fadeDistance={16}
             fadeStrength={1.5}
             infiniteGrid
@@ -170,8 +198,8 @@ function ModelViewer({
             target={[0, targetY, 0]}
             enableDamping
             dampingFactor={0.08}
-            minDistance={1.1}
-            maxDistance={14}
+            minDistance={MIN_CAMERA_DISTANCE}
+            maxDistance={MAX_CAMERA_DISTANCE}
             maxPolarAngle={Math.PI / 2 + 0.08}
           />
         </Canvas>
