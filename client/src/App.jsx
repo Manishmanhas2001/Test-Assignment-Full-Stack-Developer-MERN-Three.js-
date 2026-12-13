@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import ModelViewer from './components/ModelViewer.jsx';
 import ViewerControls from './components/ViewerControls.jsx';
@@ -6,6 +6,7 @@ import ViewerControls from './components/ViewerControls.jsx';
 const DEFAULT_MODEL = {
   fileName: 'sample-product.glb',
   fileType: 'glb',
+  url: '/models/sample-product.glb',
 };
 
 function App() {
@@ -13,35 +14,43 @@ function App() {
   const [wireframe, setWireframe] = useState(false);
   const [modelInfo, setModelInfo] = useState(DEFAULT_MODEL);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [resetTrigger, setResetTrigger] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
+  const toastTimerRef = useRef(null);
 
   const showTransientStatus = (message) => {
     setStatusMessage(message);
-    window.clearTimeout(window.__studioToastTimer);
-    window.__studioToastTimer = window.setTimeout(() => {
+    window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
       setStatusMessage('');
     }, 2500);
   };
 
   const handleFileSelect = (file) => {
     const ext = file.name.split('.').pop()?.toLowerCase() || 'glb';
-    setModelInfo({
+    setModelInfo((prev) => ({
+      ...prev,
       fileName: file.name,
       fileType: ext,
-    });
-    showTransientStatus(`Selected "${file.name}" (upload wiring in Phase 5/9)`);
+    }));
+    showTransientStatus(`Selected "${file.name}" (upload & preview wiring in Phase 5/9)`);
   };
 
   const handleResetView = () => {
-    showTransientStatus('Camera reset will trigger OrbitControls in Phase 4');
+    setResetTrigger((prev) => prev + 1);
+  };
+
+  const handleResetToDefault = () => {
+    setModelInfo(DEFAULT_MODEL);
+    setResetTrigger((prev) => prev + 1);
   };
 
   const handleZoomIn = () => {
-    showTransientStatus('Zoom in will adjust camera in Phase 5');
+    showTransientStatus('Zoom controls will connect to OrbitControls in Phase 5');
   };
 
   const handleZoomOut = () => {
-    showTransientStatus('Zoom out will adjust camera in Phase 5');
+    showTransientStatus('Zoom controls will connect to OrbitControls in Phase 5');
   };
 
   const handleSaveSettings = () => {
@@ -58,10 +67,13 @@ function App() {
 
       <main className="relative flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
         <ModelViewer
+          modelUrl={modelInfo.url}
           backgroundColor={backgroundColor}
           wireframe={wireframe}
           modelInfo={modelInfo}
+          resetTrigger={resetTrigger}
           onResetView={handleResetView}
+          onResetToDefault={handleResetToDefault}
         />
 
         <ViewerControls
