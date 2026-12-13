@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
+import modelRoutes from './routes/modelRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -16,6 +17,7 @@ function getAllowedOrigins() {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(
   cors({
@@ -60,6 +62,8 @@ app.get('/api/health', (_req, res) => {
     },
   });
 });
+
+app.use('/api/models', modelRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
