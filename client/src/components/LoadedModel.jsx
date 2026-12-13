@@ -1,24 +1,35 @@
-import { useEffect, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
 const TARGET_MODEL_SIZE = 2.2;
 
-function LoadedModel({ url, wireframe, onModelBoundsReady }) {
+const LoadedModel = memo(function LoadedModel({
+  url,
+  wireframe,
+  onModelBoundsReady,
+}) {
   const { scene } = useGLTF(url);
 
-  // Clone scene and materials so wireframe toggles and transforms never mutate cached assets
-  const { clonedScene, centerY } = useMemo(() => {
+  // Clone scene/materials once per asset load and cache material refs for fast wireframe toggles
+  const { clonedScene, clonedMaterials, centerY } = useMemo(() => {
     const copy = scene.clone(true);
+    const materialsList = [];
 
     copy.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
         if (Array.isArray(child.material)) {
-          child.material = child.material.map((mat) => mat.clone());
+          child.material = child.material.map((mat) => {
+            const cloned = mat.clone();
+            materialsList.push(cloned);
+            return cloned;
+          });
         } else if (child.material) {
-          child.material = child.material.clone();
+          const cloned = child.material.clone();
+          materialsList.push(cloned);
+          child.material = cloned;
         }
       }
     });
@@ -47,22 +58,16 @@ function LoadedModel({ url, wireframe, onModelBoundsReady }) {
     const normalizedHeight = size.y * scale;
     return {
       clonedScene: copy,
+      clonedMaterials: materialsList,
       centerY: Math.max(normalizedHeight / 2, 0.35),
     };
   }, [scene]);
 
   useEffect(() => {
-    clonedScene.traverse((child) => {
-      if (!child.isMesh || !child.material) return;
-      const materials = Array.isArray(child.material)
-        ? child.material
-        : [child.material];
-      materials.forEach((mat) => {
-        mat.wireframe = wireframe;
-        mat.needsUpdate = true;
-      });
-    });
-  }, [clonedScene, wireframe]);
+    for (let i = 0; i < clonedMaterials.length; i++) {
+      clonedMaterials[i].wireframe = wireframe;
+    }
+  }, [clonedMaterials, wireframe]);
 
   useEffect(() => {
     if (onModelBoundsReady) {
@@ -73,17 +78,13 @@ function LoadedModel({ url, wireframe, onModelBoundsReady }) {
   // Dispose cloned materials on unmount or model swap to avoid GPU memory leaks
   useEffect(() => {
     return () => {
-      clonedScene.traverse((child) => {
-        if (!child.isMesh || !child.material) return;
-        const materials = Array.isArray(child.material)
-          ? child.material
-          : [child.material];
-        materials.forEach((mat) => mat.dispose());
-      });
+      for (let i = 0; i < clonedMaterials.length; i++) {
+        clonedMaterials[i].dispose();
+      }
     };
-  }, [clonedScene]);
+  }, [clonedMaterials]);
 
   return <primitive object={clonedScene} />;
-}
+});
 
 export default LoadedModel;

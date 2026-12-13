@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useGLTF } from '@react-three/drei';
 import {
   deleteModel,
   extractApiError,
@@ -116,7 +117,7 @@ export function useStudioState() {
     };
   }, [showTransientStatus]);
 
-  const handleFileSelect = async (file) => {
+  const handleFileSelect = useCallback(async (file) => {
     const validation = validateModelFile(file);
     if (!validation.valid) {
       setUploadError(validation.error);
@@ -141,23 +142,32 @@ export function useStudioState() {
       setIsUploading(false);
       setUploadProgress(0);
     }
-  };
+  }, [showTransientStatus]);
 
-  const handleSelectModel = (serverModel) => {
+  const handleSelectModel = useCallback((serverModel) => {
     setUploadError('');
     setModelInfo(mapServerModelToViewer(serverModel));
     setResetTrigger((prev) => prev + 1);
-  };
+  }, []);
 
-  const handleDeleteModel = async (serverModel) => {
+  const handleDeleteModel = useCallback(async (serverModel) => {
     setDeletingId(serverModel._id);
     try {
       await deleteModel(serverModel._id);
-      setModels((prev) => prev.filter((item) => item._id !== serverModel._id));
-      if (modelInfo._id === serverModel._id) {
-        setModelInfo(DEFAULT_MODEL);
-        setResetTrigger((prev) => prev + 1);
+      const deletedUrl = resolveAssetUrl(
+        serverModel.fileUrl || serverModel.relativeUrl
+      );
+      if (deletedUrl) {
+        useGLTF.clear(deletedUrl);
       }
+      setModels((prev) => prev.filter((item) => item._id !== serverModel._id));
+      setModelInfo((prev) => {
+        if (prev._id === serverModel._id) {
+          setResetTrigger((r) => r + 1);
+          return DEFAULT_MODEL;
+        }
+        return prev;
+      });
       showTransientStatus(`Deleted "${serverModel.originalFileName}"`, 'info');
     } catch (error) {
       showTransientStatus(
@@ -167,27 +177,27 @@ export function useStudioState() {
     } finally {
       setDeletingId(null);
     }
-  };
+  }, [showTransientStatus]);
 
-  const handleResetView = () => {
+  const handleResetView = useCallback(() => {
     setResetTrigger((prev) => prev + 1);
-  };
+  }, []);
 
-  const handleResetToDefault = () => {
+  const handleResetToDefault = useCallback(() => {
     setUploadError('');
     setModelInfo(DEFAULT_MODEL);
     setResetTrigger((prev) => prev + 1);
-  };
+  }, []);
 
-  const handleZoomIn = () => {
+  const handleZoomIn = useCallback(() => {
     setZoomAction((prev) => ({ direction: 'in', seq: prev.seq + 1 }));
-  };
+  }, []);
 
-  const handleZoomOut = () => {
+  const handleZoomOut = useCallback(() => {
     setZoomAction((prev) => ({ direction: 'out', seq: prev.seq + 1 }));
-  };
+  }, []);
 
-  const handleSaveSettings = async () => {
+  const handleSaveSettings = useCallback(async () => {
     setIsSaving(true);
     try {
       const saved = await saveViewerSettings({
@@ -205,7 +215,7 @@ export function useStudioState() {
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [backgroundColor, wireframe, modelInfo._id, showTransientStatus]);
 
   return {
     backgroundColor,

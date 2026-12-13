@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Grid, Lightformer, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -9,6 +9,20 @@ import { isLightHexColor } from '../utils/fileValidation.js';
 const DEFAULT_CAMERA_OFFSET = new THREE.Vector3(2.8, 1.9, 3.2);
 const MIN_CAMERA_DISTANCE = 1.1;
 const MAX_CAMERA_DISTANCE = 14;
+const CANVAS_CAMERA_CONFIG = {
+  position: [
+    DEFAULT_CAMERA_OFFSET.x,
+    DEFAULT_CAMERA_OFFSET.y,
+    DEFAULT_CAMERA_OFFSET.z,
+  ],
+  fov: 45,
+  near: 0.05,
+  far: 100,
+};
+const CANVAS_GL_CONFIG = {
+  antialias: true,
+  toneMapping: THREE.ACESFilmicToneMapping,
+};
 
 function SuspenseTracker({ onLoadingChange }) {
   useEffect(() => {
@@ -19,7 +33,7 @@ function SuspenseTracker({ onLoadingChange }) {
   return null;
 }
 
-function StudioLighting() {
+const StudioLighting = memo(function StudioLighting() {
   return (
     <>
       <ambientLight intensity={0.45} />
@@ -34,8 +48,8 @@ function StudioLighting() {
       />
       <directionalLight position={[-4, 4, -4]} intensity={0.55} color="#c7d2fe" />
 
-      {/* Local procedural softboxes so PBR metals reflect cleanly without external HDR fetches */}
-      <Environment resolution={256}>
+      {/* Bake procedural softbox reflections once (frames={1}) to avoid per-frame cubemap cost */}
+      <Environment frames={1} resolution={256}>
         <Lightformer
           form="rect"
           intensity={2.2}
@@ -60,9 +74,9 @@ function StudioLighting() {
       </Environment>
     </>
   );
-}
+});
 
-function ModelViewer({
+const ModelViewer = memo(function ModelViewer({
   modelUrl,
   backgroundColor,
   wireframe,
@@ -76,7 +90,8 @@ function ModelViewer({
   onResetToDefault,
 }) {
   const controlsRef = useRef(null);
-  const [targetY, setTargetY] = useState(0.75);
+  const targetYRef = useRef(0.75);
+  const [canvasEl, setCanvasEl] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [contextLost, setContextLost] = useState(false);
 
@@ -97,7 +112,7 @@ function ModelViewer({
 
   const handleModelBoundsReady = useCallback(
     (centerY) => {
-      setTargetY(centerY);
+      targetYRef.current = centerY;
       applyCameraReset(centerY);
     },
     [applyCameraReset]
@@ -105,9 +120,9 @@ function ModelViewer({
 
   useEffect(() => {
     if (resetTrigger > 0) {
-      applyCameraReset(targetY);
+      applyCameraReset(targetYRef.current);
     }
-  }, [resetTrigger, targetY, applyCameraReset]);
+  }, [resetTrigger, applyCameraReset]);
 
   useEffect(() => {
     if (!zoomAction || zoomAction.seq === 0) return;
@@ -131,6 +146,26 @@ function ModelViewer({
     controls.update();
   }, [zoomAction]);
 
+  useEffect(() => {
+    if (!canvasEl) return undefined;
+
+    const handleLost = (e) => {
+      e.preventDefault();
+      setContextLost(true);
+    };
+    const handleRestored = () => {
+      setContextLost(false);
+    };
+
+    canvasEl.addEventListener('webglcontextlost', handleLost);
+    canvasEl.addEventListener('webglcontextrestored', handleRestored);
+
+    return () => {
+      canvasEl.removeEventListener('webglcontextlost', handleLost);
+      canvasEl.removeEventListener('webglcontextrestored', handleRestored);
+    };
+  }, [canvasEl]);
+
   return (
     <section
       aria-label="3D Product Viewport"
@@ -144,27 +179,9 @@ function ModelViewer({
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{
-            position: [
-              DEFAULT_CAMERA_OFFSET.x,
-              DEFAULT_CAMERA_OFFSET.y,
-              DEFAULT_CAMERA_OFFSET.z,
-            ],
-            fov: 45,
-            near: 0.05,
-            far: 100,
-          }}
-          gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
-          onCreated={({ gl }) => {
-            const canvas = gl.domElement;
-            canvas.addEventListener('webglcontextlost', (e) => {
-              e.preventDefault();
-              setContextLost(true);
-            });
-            canvas.addEventListener('webglcontextrestored', () => {
-              setContextLost(false);
-            });
-          }}
+          camera={CANVAS_CAMERA_CONFIG}
+          gl={CANVAS_GL_CONFIG}
+          onCreated={({ gl }) => setCanvasEl(gl.domElement)}
         >
           <color attach="background" args={[backgroundColor]} />
 
@@ -209,7 +226,6 @@ function ModelViewer({
           <OrbitControls
             ref={controlsRef}
             makeDefault
-            target={[0, targetY, 0]}
             enableDamping
             dampingFactor={0.08}
             minDistance={MIN_CAMERA_DISTANCE}
@@ -291,6 +307,6 @@ function ModelViewer({
       </div>
     </section>
   );
-}
+});
 
 export default ModelViewer;

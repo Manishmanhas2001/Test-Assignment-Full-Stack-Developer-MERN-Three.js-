@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import ModelViewer from './components/ModelViewer.jsx';
 import ViewerControls from './components/ViewerControls.jsx';
@@ -40,12 +40,20 @@ function App() {
     handleSaveSettings,
   } = useStudioState();
 
+  const handleToggleSidebar = useCallback(() => {
+    setIsSidebarOpen((prev) => !prev);
+  }, []);
+
+  const handleToggleWireframe = useCallback(() => {
+    setWireframe((prev) => !prev);
+  }, [setWireframe]);
+
   return (
     <div className="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
       <Navbar
         modelName={modelInfo.fileName}
         isSidebarOpen={isSidebarOpen}
-        onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+        onToggleSidebar={handleToggleSidebar}
       />
 
       <main className="relative flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
@@ -67,7 +75,7 @@ function App() {
           backgroundColor={backgroundColor}
           onBackgroundChange={setBackgroundColor}
           wireframe={wireframe}
-          onToggleWireframe={() => setWireframe((prev) => !prev)}
+          onToggleWireframe={handleToggleWireframe}
           onZoomIn={handleZoomIn}
           onZoomOut={handleZoomOut}
           onResetView={handleResetView}

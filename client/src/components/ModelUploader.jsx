@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { MAX_MODEL_FILE_SIZE_MB } from '../utils/fileValidation.js';
 
-function ModelUploader({
+const ModelUploader = memo(function ModelUploader({
   onFileSelect,
   errorMessage,
   isUploading = false,
@@ -135,6 +135,6 @@ function ModelUploader({
       </p>
     </div>
   );
-}
+});
 
 export default ModelUploader;

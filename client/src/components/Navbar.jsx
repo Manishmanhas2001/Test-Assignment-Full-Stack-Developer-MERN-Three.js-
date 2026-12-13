@@ -1,4 +1,10 @@
-function Navbar({ modelName, isSidebarOpen, onToggleSidebar }) {
+import { memo } from 'react';
+
+const Navbar = memo(function Navbar({
+  modelName,
+  isSidebarOpen,
+  onToggleSidebar,
+}) {
   return (
     <header className="h-14 shrink-0 border-b border-zinc-800 bg-zinc-950/95 px-4 sm:px-6 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
@@ -46,6 +52,6 @@ function Navbar({ modelName, isSidebarOpen, onToggleSidebar }) {
       </div>
     </header>
   );
-}
+});
 
 export default Navbar;
