@@ -44,15 +44,20 @@ export function useStudioState() {
   const [lastSavedAt, setLastSavedAt] = useState(null);
   const [resetTrigger, setResetTrigger] = useState(0);
   const [zoomAction, setZoomAction] = useState({ direction: 'in', seq: 0 });
-  const [statusMessage, setStatusMessage] = useState('');
+  const [status, setStatus] = useState(null);
   const toastTimerRef = useRef(null);
 
-  const showTransientStatus = useCallback((message) => {
-    setStatusMessage(message);
+  const clearStatus = useCallback(() => {
+    window.clearTimeout(toastTimerRef.current);
+    setStatus(null);
+  }, []);
+
+  const showTransientStatus = useCallback((message, type = 'info') => {
+    setStatus({ message, type });
     window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
-      setStatusMessage('');
-    }, 3200);
+      setStatus(null);
+    }, 3500);
   }, []);
 
   useEffect(() => {
@@ -95,7 +100,10 @@ export function useStudioState() {
         settingsResult.status === 'rejected' &&
         modelsResult.status === 'rejected'
       ) {
-        showTransientStatus('Backend unavailable — using local sample model');
+        showTransientStatus(
+          'Backend unavailable — running with local sample model',
+          'info'
+        );
       }
 
       setIsInitializing(false);
@@ -124,11 +132,11 @@ export function useStudioState() {
       setModels((prev) => [uploaded, ...prev]);
       setModelInfo(mapServerModelToViewer(uploaded));
       setResetTrigger((prev) => prev + 1);
-      showTransientStatus(`Uploaded "${uploaded.originalFileName}"`);
+      showTransientStatus(`Uploaded "${uploaded.originalFileName}"`, 'success');
     } catch (error) {
       const msg = extractApiError(error, 'Failed to upload model.');
       setUploadError(msg);
-      showTransientStatus(msg);
+      showTransientStatus(msg, 'error');
     } finally {
       setIsUploading(false);
       setUploadProgress(0);
@@ -150,9 +158,12 @@ export function useStudioState() {
         setModelInfo(DEFAULT_MODEL);
         setResetTrigger((prev) => prev + 1);
       }
-      showTransientStatus(`Deleted "${serverModel.originalFileName}"`);
+      showTransientStatus(`Deleted "${serverModel.originalFileName}"`, 'info');
     } catch (error) {
-      showTransientStatus(extractApiError(error, 'Failed to delete model.'));
+      showTransientStatus(
+        extractApiError(error, 'Failed to delete model.'),
+        'error'
+      );
     } finally {
       setDeletingId(null);
     }
@@ -185,9 +196,12 @@ export function useStudioState() {
         modelId: modelInfo._id || null,
       });
       setLastSavedAt(saved.updatedAt || new Date().toISOString());
-      showTransientStatus('Viewer settings saved to MongoDB');
+      showTransientStatus('Viewer settings saved to MongoDB', 'success');
     } catch (error) {
-      showTransientStatus(extractApiError(error, 'Failed to save settings.'));
+      showTransientStatus(
+        extractApiError(error, 'Failed to save settings.'),
+        'error'
+      );
     } finally {
       setIsSaving(false);
     }
@@ -209,7 +223,8 @@ export function useStudioState() {
     lastSavedAt,
     resetTrigger,
     zoomAction,
-    statusMessage,
+    status,
+    clearStatus,
     handleFileSelect,
     handleSelectModel,
     handleDeleteModel,

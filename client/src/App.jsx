@@ -4,6 +4,12 @@ import ModelViewer from './components/ModelViewer.jsx';
 import ViewerControls from './components/ViewerControls.jsx';
 import { useStudioState } from './hooks/useStudioState.js';
 
+const TOAST_STYLES = {
+  success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200',
+  error: 'border-red-500/40 bg-red-950/90 text-red-200',
+  info: 'border-zinc-700 bg-zinc-900/95 text-zinc-200',
+};
+
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const {
@@ -13,6 +19,7 @@ function App() {
     setWireframe,
     modelInfo,
     models,
+    isInitializing,
     isUploading,
     uploadProgress,
     uploadError,
@@ -21,7 +28,8 @@ function App() {
     lastSavedAt,
     resetTrigger,
     zoomAction,
-    statusMessage,
+    status,
+    clearStatus,
     handleFileSelect,
     handleSelectModel,
     handleDeleteModel,
@@ -46,8 +54,11 @@ function App() {
           backgroundColor={backgroundColor}
           wireframe={wireframe}
           modelInfo={modelInfo}
+          isInitializing={isInitializing}
           resetTrigger={resetTrigger}
           zoomAction={zoomAction}
+          onZoomIn={handleZoomIn}
+          onZoomOut={handleZoomOut}
           onResetView={handleResetView}
           onResetToDefault={handleResetToDefault}
         />
@@ -66,6 +77,7 @@ function App() {
           onSelectModel={handleSelectModel}
           onDeleteModel={handleDeleteModel}
           models={models}
+          isInitializing={isInitializing}
           isUploading={isUploading}
           uploadProgress={uploadProgress}
           uploadError={uploadError}
@@ -77,12 +89,22 @@ function App() {
           isOpen={isSidebarOpen}
         />
 
-        {statusMessage && (
+        {status && (
           <div
             role="status"
-            className="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 lg:left-6 lg:translate-x-0 z-50 rounded-lg border border-zinc-700 bg-zinc-900/95 px-3.5 py-2 text-xs text-zinc-200 shadow-xl"
+            className={`fixed top-16 right-4 lg:top-auto lg:bottom-5 lg:right-auto lg:left-6 z-50 flex items-center gap-2.5 rounded-lg border px-3.5 py-2 text-xs shadow-xl backdrop-blur-md ${
+              TOAST_STYLES[status.type] || TOAST_STYLES.info
+            }`}
           >
-            {statusMessage}
+            <span>{status.message}</span>
+            <button
+              type="button"
+              onClick={clearStatus}
+              aria-label="Dismiss notification"
+              className="opacity-70 hover:opacity-100 transition-opacity"
+            >
+              ×
+            </button>
           </div>
         )}
       </main>

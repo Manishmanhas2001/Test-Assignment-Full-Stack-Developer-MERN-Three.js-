@@ -67,14 +67,18 @@ function ModelViewer({
   backgroundColor,
   wireframe,
   modelInfo,
+  isInitializing,
   resetTrigger,
   zoomAction,
+  onZoomIn,
+  onZoomOut,
   onResetView,
   onResetToDefault,
 }) {
   const controlsRef = useRef(null);
   const [targetY, setTargetY] = useState(0.75);
   const [isLoading, setIsLoading] = useState(false);
+  const [contextLost, setContextLost] = useState(false);
 
   const isLightBg = isLightHexColor(backgroundColor);
 
@@ -131,7 +135,7 @@ function ModelViewer({
     <section
       aria-label="3D Product Viewport"
       style={{ backgroundColor }}
-      className="relative flex-1 min-h-[340px] overflow-hidden select-none"
+      className="relative flex-1 min-h-[45vh] lg:min-h-0 overflow-hidden select-none transition-colors duration-200"
     >
       <ViewerErrorBoundary
         resetKey={modelUrl}
@@ -151,6 +155,16 @@ function ModelViewer({
             far: 100,
           }}
           gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+          onCreated={({ gl }) => {
+            const canvas = gl.domElement;
+            canvas.addEventListener('webglcontextlost', (e) => {
+              e.preventDefault();
+              setContextLost(true);
+            });
+            canvas.addEventListener('webglcontextrestored', () => {
+              setContextLost(false);
+            });
+          }}
         >
           <color attach="background" args={[backgroundColor]} />
 
@@ -186,7 +200,7 @@ function ModelViewer({
             cellColor={isLightBg ? '#a1a1aa' : '#52525b'}
             sectionSize={2}
             sectionThickness={1}
-            sectionColor={isLightBg ? '#71717a' : '#71717a'}
+            sectionColor="#71717a"
             fadeDistance={16}
             fadeStrength={1.5}
             infiniteGrid
@@ -206,20 +220,35 @@ function ModelViewer({
       </ViewerErrorBoundary>
 
       {/* Loading Indicator Overlay */}
-      {isLoading && (
+      {(isLoading || isInitializing) && !contextLost && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-zinc-950/45 backdrop-blur-[2px]">
           <div className="flex items-center gap-3 rounded-xl border border-zinc-700/80 bg-zinc-900/95 px-4 py-2.5 shadow-xl">
             <span className="h-4 w-4 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" />
             <span className="text-xs font-medium text-zinc-200">
-              Loading 3D model...
+              {isInitializing ? 'Restoring studio...' : 'Loading 3D model...'}
             </span>
           </div>
         </div>
       )}
 
+      {/* WebGL Context Lost Overlay */}
+      {contextLost && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-zinc-950/90 p-6 text-center">
+          <div className="max-w-sm rounded-xl border border-zinc-800 bg-zinc-900 p-5">
+            <p className="text-sm font-semibold text-zinc-100">
+              WebGL Context Interrupted
+            </p>
+            <p className="mt-1 text-xs text-zinc-400">
+              Graphics rendering was paused by the browser. Reload the page if
+              the viewport does not resume automatically.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Bottom-left active model badge */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-950/80 backdrop-blur-md px-3 py-1.5 text-xs text-zinc-300">
-        <span className="font-medium text-zinc-100 truncate max-w-[200px]">
+      <div className="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10 flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-950/80 backdrop-blur-md px-2.5 py-1.5 text-xs text-zinc-300">
+        <span className="font-medium text-zinc-100 truncate max-w-[140px] sm:max-w-[210px]">
           {modelInfo.fileName}
         </span>
         <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-zinc-400">
@@ -227,18 +256,38 @@ function ModelViewer({
         </span>
       </div>
 
-      {/* Bottom-right interaction hint & quick camera reset */}
-      <div className="absolute bottom-4 right-4 z-10 flex items-center gap-2">
-        <span className="hidden sm:inline-flex items-center rounded-lg border border-white/10 bg-zinc-950/70 backdrop-blur-md px-2.5 py-1.5 text-[11px] text-zinc-400">
+      {/* Bottom-right quick camera toolbar */}
+      <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-1.5 sm:gap-2">
+        <span className="hidden md:inline-flex items-center rounded-lg border border-white/10 bg-zinc-950/70 backdrop-blur-md px-2.5 py-1.5 text-[11px] text-zinc-400">
           Drag: Orbit · Scroll: Zoom · Right-drag: Pan
         </span>
-        <button
-          type="button"
-          onClick={onResetView}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-950/80 backdrop-blur-md px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-900 transition-colors"
-        >
-          Reset View
-        </button>
+        <div className="inline-flex items-center rounded-lg border border-white/10 bg-zinc-950/80 backdrop-blur-md overflow-hidden">
+          <button
+            type="button"
+            onClick={onZoomIn}
+            title="Zoom in"
+            aria-label="Zoom in"
+            className="px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-900 transition-colors border-r border-white/10"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={onZoomOut}
+            title="Zoom out"
+            aria-label="Zoom out"
+            className="px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-900 transition-colors border-r border-white/10"
+          >
+            -
+          </button>
+          <button
+            type="button"
+            onClick={onResetView}
+            className="px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-900 transition-colors"
+          >
+            Reset View
+          </button>
+        </div>
       </div>
     </section>
   );
