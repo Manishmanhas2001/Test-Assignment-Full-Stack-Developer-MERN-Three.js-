@@ -25,6 +25,10 @@ function LoadedModel({ url, wireframe, onModelBoundsReady }) {
 
     // Normalize arbitrary model scales and rest the model cleanly on y = 0
     const box = new THREE.Box3().setFromObject(copy);
+    if (box.isEmpty()) {
+      throw new Error('This 3D model contains no renderable mesh geometry.');
+    }
+
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);

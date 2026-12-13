@@ -27,10 +27,13 @@ async function validateModelContent(filePath, fileType) {
       if (bytesRead < 12 || header.readUInt32LE(0) !== GLB_MAGIC) {
         return 'Invalid GLB file: missing glTF binary header.';
       }
+      if (header.readUInt32LE(4) !== 2) {
+        return 'Unsupported GLB version. Only glTF 2.0 binary files are supported.';
+      }
       return null;
     }
 
-    // Basic JSON validation for .gltf files
+    // Basic JSON and dependency validation for .gltf files
     const stat = await handle.stat();
     if (stat.size === 0) {
       return 'Uploaded GLTF file is empty.';
@@ -39,6 +42,14 @@ async function validateModelContent(filePath, fileType) {
     const parsed = JSON.parse(content);
     if (!parsed || typeof parsed !== 'object' || !parsed.asset) {
       return 'Invalid GLTF file: missing required "asset" metadata.';
+    }
+
+    const externalDeps = [...(parsed.buffers || []), ...(parsed.images || [])]
+      .map((entry) => entry?.uri)
+      .filter((uri) => typeof uri === 'string' && !uri.startsWith('data:'));
+
+    if (externalDeps.length > 0) {
+      return `This .gltf references external files (${externalDeps[0]}). Please export as a self-contained .glb or embedded .gltf.`;
     }
     return null;
   } catch {

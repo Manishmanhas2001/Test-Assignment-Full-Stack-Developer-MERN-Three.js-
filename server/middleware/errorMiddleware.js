@@ -8,7 +8,7 @@ export function notFoundHandler(req, res) {
 }
 
 export function errorHandler(err, req, res, _next) {
-  let statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || err.status || 500;
   let message = err.message || 'Internal server error';
 
   // Multer file upload errors
@@ -17,7 +17,12 @@ export function errorHandler(err, req, res, _next) {
     if (err.code === 'LIMIT_FILE_SIZE') {
       const maxMb = Number(process.env.MAX_FILE_SIZE_MB) || 50;
       message = `File exceeds the maximum allowed size of ${maxMb} MB`;
+    } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      message = 'Unexpected file field. Upload the file under the "model" field.';
     }
+  } else if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Invalid JSON request payload.';
   } else if (err.name === 'ValidationError') {
     statusCode = 400;
     message = Object.values(err.errors)
