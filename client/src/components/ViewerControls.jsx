@@ -1,0 +1,178 @@
+import ModelUploader from './ModelUploader.jsx';
+
+const BACKGROUND_PRESETS = [
+  { label: 'Studio Dark', value: '#18181b' },
+  { label: 'Deep Slate', value: '#0f172a' },
+  { label: 'Charcoal', value: '#27272a' },
+  { label: 'Soft Light', value: '#e4e4e7' },
+];
+
+function ViewerControls({
+  backgroundColor,
+  onBackgroundChange,
+  wireframe,
+  onToggleWireframe,
+  onZoomIn,
+  onZoomOut,
+  onResetView,
+  onSaveSettings,
+  onFileSelect,
+  modelInfo,
+  isOpen,
+}) {
+  return (
+    <aside
+      aria-label="Viewer Controls"
+      className={`${
+        isOpen ? 'flex' : 'hidden'
+      } lg:flex flex-col w-full lg:w-80 xl:w-[340px] shrink-0 border-t lg:border-t-0 lg:border-l border-zinc-800 bg-zinc-900/95 overflow-y-auto`}
+    >
+      <div className="p-5 space-y-6 flex-1">
+        {/* Upload Section */}
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Product Model
+          </h2>
+          <ModelUploader onFileSelect={onFileSelect} />
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2.5 space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-zinc-400">File</span>
+              <span className="font-medium text-zinc-200 truncate max-w-[170px]">
+                {modelInfo.fileName}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-zinc-400">Format</span>
+              <span className="uppercase text-zinc-300">{modelInfo.fileType}</span>
+            </div>
+          </div>
+        </section>
+
+        <hr className="border-zinc-800" />
+
+        {/* Background Color Section */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Background Color
+            </h2>
+            <span className="font-mono text-xs text-zinc-400">
+              {backgroundColor}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-5 gap-2">
+            {BACKGROUND_PRESETS.map((preset) => {
+              const isSelected =
+                backgroundColor.toLowerCase() === preset.value.toLowerCase();
+              return (
+                <button
+                  key={preset.value}
+                  type="button"
+                  title={preset.label}
+                  aria-label={`Set background to ${preset.label}`}
+                  onClick={() => onBackgroundChange(preset.value)}
+                  style={{ backgroundColor: preset.value }}
+                  className={`h-9 rounded-lg border transition-all ${
+                    isSelected
+                      ? 'border-indigo-400 ring-2 ring-indigo-400/40'
+                      : 'border-zinc-700 hover:border-zinc-500'
+                  }`}
+                />
+              );
+            })}
+
+            <label
+              title="Custom color"
+              className="h-9 rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-800 flex items-center justify-center cursor-pointer overflow-hidden"
+            >
+              <input
+                type="color"
+                value={backgroundColor}
+                onChange={(e) => onBackgroundChange(e.target.value)}
+                aria-label="Pick custom background color"
+                className="h-12 w-12 cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
+          </div>
+        </section>
+
+        <hr className="border-zinc-800" />
+
+        {/* Display / Wireframe Section */}
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Display Mode
+          </h2>
+          <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950/60 px-3.5 py-3">
+            <div>
+              <p className="text-sm font-medium text-zinc-200">Wireframe</p>
+              <p className="text-xs text-zinc-500">Inspect mesh topology</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={wireframe}
+              aria-label="Toggle wireframe mode"
+              onClick={onToggleWireframe}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                wireframe ? 'bg-indigo-500' : 'bg-zinc-700'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  wireframe ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+        </section>
+
+        <hr className="border-zinc-800" />
+
+        {/* Camera Controls Section */}
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Camera Controls
+          </h2>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onZoomIn}
+              className="rounded-lg border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
+            >
+              Zoom In (+)
+            </button>
+            <button
+              type="button"
+              onClick={onZoomOut}
+              className="rounded-lg border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
+            >
+              Zoom Out (-)
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onResetView}
+            className="w-full rounded-lg border border-zinc-700 bg-zinc-800/40 hover:bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
+          >
+            Reset Camera View
+          </button>
+        </section>
+      </div>
+
+      {/* Footer Save Action */}
+      <div className="p-5 border-t border-zinc-800 bg-zinc-900">
+        <button
+          type="button"
+          onClick={onSaveSettings}
+          className="w-full rounded-xl bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+        >
+          Save Settings
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+export default ViewerControls;
