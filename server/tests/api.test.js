@@ -115,12 +115,20 @@ after(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
-test('GET /api/health returns 200 ok', async () => {
+test('GET /api/health returns 200 ok with security headers and rejects disallowed CORS origin', async () => {
   const res = await fetch(`${baseUrl}/api/health`);
   assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('x-powered-by'), null);
   const body = await res.json();
   assert.equal(body.success, true);
   assert.equal(body.data.status, 'ok');
+
+  const corsRes = await fetch(`${baseUrl}/api/health`, {
+    headers: { Origin: 'https://evil-site.example.com' },
+  });
+  assert.equal(corsRes.status, 403);
 });
 
 test('POST /api/models/upload rejects missing, wrong-field, and invalid-extension uploads', async () => {

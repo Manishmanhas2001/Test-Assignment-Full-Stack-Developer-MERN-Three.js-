@@ -1,5 +1,5 @@
 import ModelUploader from './ModelUploader.jsx';
-import { formatFileSize } from '../utils/fileValidation.js';
+import { formatFileSize, normalizeHexColor } from '../utils/fileValidation.js';
 
 const BACKGROUND_PRESETS = [
   { label: 'Studio Dark', value: '#18181b' },
@@ -199,7 +199,7 @@ function ViewerControls({
             >
               <input
                 type="color"
-                value={backgroundColor}
+                value={normalizeHexColor(backgroundColor)}
                 onChange={(e) => onBackgroundChange(e.target.value)}
                 aria-label="Pick custom background color"
                 className="h-12 w-12 cursor-pointer border-0 bg-transparent p-0"

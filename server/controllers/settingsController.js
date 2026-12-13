@@ -5,6 +5,15 @@ import { formatModelResponse } from './modelController.js';
 
 const HEX_COLOR_REGEX = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
 
+function normalizeHexColor(hex) {
+  const trimmed = hex.trim().toLowerCase();
+  if (trimmed.length === 4) {
+    const [, r, g, b] = trimmed;
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return trimmed;
+}
+
 function formatSettingsResponse(req, settingsDoc) {
   if (!settingsDoc) return null;
   const settings = settingsDoc.toObject ? settingsDoc.toObject() : settingsDoc;
@@ -59,7 +68,7 @@ export async function saveSettings(req, res, next) {
       resolvedModelId = modelId;
     }
 
-    const nextBg = backgroundColor ? backgroundColor.trim() : '#18181b';
+    const nextBg = backgroundColor ? normalizeHexColor(backgroundColor) : '#18181b';
     const nextWireframe = typeof wireframe === 'boolean' ? wireframe : false;
 
     const existing = await ViewerSettings.findOne().sort({ updatedAt: -1 });

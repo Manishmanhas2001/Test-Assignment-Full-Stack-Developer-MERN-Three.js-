@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +35,7 @@ const storage = multer.diskStorage({
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     const safeBase = sanitizeBaseName(file.originalname);
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+    const uniqueSuffix = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
     cb(null, `${uniqueSuffix}-${safeBase}${ext}`);
   },
 });

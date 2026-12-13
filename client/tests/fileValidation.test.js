@@ -4,6 +4,7 @@ import {
   MAX_MODEL_FILE_SIZE_BYTES,
   formatFileSize,
   isLightHexColor,
+  normalizeHexColor,
   validateModelFile,
 } from '../src/utils/fileValidation.js';
 
@@ -47,9 +48,10 @@ test('formatFileSize formats bytes, KB, and MB cleanly', () => {
   assert.equal(formatFileSize(-1), '—');
 });
 
-test('isLightHexColor distinguishes dark and light studio backgrounds', () => {
+test('isLightHexColor and normalizeHexColor handle 3-digit and 6-digit hex', () => {
+  assert.equal(normalizeHexColor('#FFF'), '#ffffff');
   assert.equal(isLightHexColor('#18181b'), false);
   assert.equal(isLightHexColor('#0f172a'), false);
   assert.equal(isLightHexColor('#e4e4e7'), true);
-  assert.equal(isLightHexColor('#ffffff'), true);
+  assert.equal(isLightHexColor('#fff'), true);
 });

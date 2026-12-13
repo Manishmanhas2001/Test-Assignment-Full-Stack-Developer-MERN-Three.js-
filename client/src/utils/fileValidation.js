@@ -49,10 +49,21 @@ export function validateModelFile(file) {
   };
 }
 
+export function normalizeHexColor(hex, fallback = '#18181b') {
+  if (typeof hex !== 'string') return fallback;
+  const clean = hex.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(clean)) return clean.toLowerCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(clean)) {
+    const [, r, g, b] = clean.toLowerCase();
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return fallback;
+}
+
 export function isLightHexColor(hex) {
-  if (typeof hex !== 'string') return false;
-  const clean = hex.replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
+  const normalized = normalizeHexColor(hex, '');
+  if (!normalized) return false;
+  const clean = normalized.slice(1);
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);

@@ -18,7 +18,15 @@ function getAllowedOrigins() {
 }
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
 
 app.use(
   cors({
@@ -28,22 +36,33 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+      const err = new Error(`Origin ${origin} is not allowed by CORS`);
+      err.statusCode = 403;
+      return callback(err);
     },
   })
 );
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '64kb' }));
+app.use(express.urlencoded({ extended: true, limit: '64kb' }));
 
-// Serve uploaded 3D assets statically with cross-origin allowance for Three.js GLTFLoader
+// Serve uploaded 3D assets statically with cross-origin allowance and explicit GLTF MIME types
 app.use(
   '/uploads',
   (_req, res, next) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     next();
   },
-  express.static(path.join(__dirname, 'uploads'))
+  express.static(path.join(__dirname, 'uploads'), {
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('.glb')) {
+        res.setHeader('Content-Type', 'model/gltf-binary');
+      } else if (filePath.endsWith('.gltf')) {
+        res.setHeader('Content-Type', 'model/gltf+json');
+      }
+    },
+  })
 );
 
 app.get('/api/health', (_req, res) => {
