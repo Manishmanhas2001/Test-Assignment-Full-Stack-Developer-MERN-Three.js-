@@ -1,93 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import ModelViewer from './components/ModelViewer.jsx';
 import ViewerControls from './components/ViewerControls.jsx';
-import { validateModelFile } from './utils/fileValidation.js';
-
-const DEFAULT_MODEL = {
-  fileName: 'sample-product.glb',
-  fileType: 'glb',
-  fileSize: 32356,
-  url: '/models/sample-product.glb',
-  isBlob: false,
-};
+import { useStudioState } from './hooks/useStudioState.js';
 
 function App() {
-  const [backgroundColor, setBackgroundColor] = useState('#18181b');
-  const [wireframe, setWireframe] = useState(false);
-  const [modelInfo, setModelInfo] = useState(DEFAULT_MODEL);
-  const [uploadError, setUploadError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [resetTrigger, setResetTrigger] = useState(0);
-  const [zoomAction, setZoomAction] = useState({ direction: 'in', seq: 0 });
-  const [statusMessage, setStatusMessage] = useState('');
-  const toastTimerRef = useRef(null);
-
-  const showTransientStatus = (message) => {
-    setStatusMessage(message);
-    window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => {
-      setStatusMessage('');
-    }, 3000);
-  };
-
-  useEffect(() => {
-    const currentUrl = modelInfo.url;
-    return () => {
-      if (modelInfo.isBlob && currentUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(currentUrl);
-      }
-    };
-  }, [modelInfo.url, modelInfo.isBlob]);
-
-  useEffect(() => {
-    return () => {
-      window.clearTimeout(toastTimerRef.current);
-    };
-  }, []);
-
-  const handleFileSelect = (file) => {
-    const validation = validateModelFile(file);
-    if (!validation.valid) {
-      setUploadError(validation.error);
-      return;
-    }
-
-    setUploadError('');
-    const objectUrl = URL.createObjectURL(file);
-
-    setModelInfo({
-      fileName: file.name,
-      fileType: validation.extension,
-      fileSize: file.size,
-      url: objectUrl,
-      isBlob: true,
-    });
-    setResetTrigger((prev) => prev + 1);
-    showTransientStatus(`Previewing "${file.name}" locally (API upload connects in Phase 9)`);
-  };
-
-  const handleResetView = () => {
-    setResetTrigger((prev) => prev + 1);
-  };
-
-  const handleResetToDefault = () => {
-    setUploadError('');
-    setModelInfo(DEFAULT_MODEL);
-    setResetTrigger((prev) => prev + 1);
-  };
-
-  const handleZoomIn = () => {
-    setZoomAction((prev) => ({ direction: 'in', seq: prev.seq + 1 }));
-  };
-
-  const handleZoomOut = () => {
-    setZoomAction((prev) => ({ direction: 'out', seq: prev.seq + 1 }));
-  };
-
-  const handleSaveSettings = () => {
-    showTransientStatus('Settings persistence will connect to MongoDB in Phase 9');
-  };
+  const {
+    backgroundColor,
+    setBackgroundColor,
+    wireframe,
+    setWireframe,
+    modelInfo,
+    models,
+    isUploading,
+    uploadProgress,
+    uploadError,
+    isSaving,
+    deletingId,
+    lastSavedAt,
+    resetTrigger,
+    zoomAction,
+    statusMessage,
+    handleFileSelect,
+    handleSelectModel,
+    handleDeleteModel,
+    handleResetView,
+    handleResetToDefault,
+    handleZoomIn,
+    handleZoomOut,
+    handleSaveSettings,
+  } = useStudioState();
 
   return (
     <div className="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
@@ -120,9 +63,17 @@ function App() {
           onSaveSettings={handleSaveSettings}
           onFileSelect={handleFileSelect}
           onRestoreSample={handleResetToDefault}
+          onSelectModel={handleSelectModel}
+          onDeleteModel={handleDeleteModel}
+          models={models}
+          isUploading={isUploading}
+          uploadProgress={uploadProgress}
           uploadError={uploadError}
+          isSaving={isSaving}
+          deletingId={deletingId}
+          lastSavedAt={lastSavedAt}
           modelInfo={modelInfo}
-          isCustomModel={modelInfo.isBlob}
+          isCustomModel={!modelInfo.isSample}
           isOpen={isSidebarOpen}
         />
 

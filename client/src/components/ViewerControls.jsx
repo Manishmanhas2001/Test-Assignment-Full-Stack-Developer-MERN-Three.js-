@@ -19,7 +19,15 @@ function ViewerControls({
   onSaveSettings,
   onFileSelect,
   onRestoreSample,
+  onSelectModel,
+  onDeleteModel,
+  models = [],
+  isUploading,
+  uploadProgress,
   uploadError,
+  isSaving,
+  deletingId,
+  lastSavedAt,
   modelInfo,
   isCustomModel,
   isOpen,
@@ -52,6 +60,8 @@ function ViewerControls({
           <ModelUploader
             onFileSelect={onFileSelect}
             errorMessage={uploadError}
+            isUploading={isUploading}
+            uploadProgress={uploadProgress}
           />
 
           <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2.5 space-y-1.5">
@@ -76,6 +86,69 @@ function ViewerControls({
             </div>
           </div>
         </section>
+
+        {/* Uploaded Models Library */}
+        {models.length > 0 && (
+          <>
+            <hr className="border-zinc-800" />
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                  Uploaded Library
+                </h2>
+                <span className="text-[11px] text-zinc-500">{models.length}</span>
+              </div>
+              <ul className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                {models.map((item) => {
+                  const isActive = modelInfo._id === item._id;
+                  const isDeleting = deletingId === item._id;
+                  return (
+                    <li
+                      key={item._id}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                        isActive
+                          ? 'border-indigo-500/50 bg-indigo-500/10 text-zinc-100'
+                          : 'border-zinc-800 bg-zinc-950/50 text-zinc-300 hover:border-zinc-700'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelectModel(item)}
+                        className="flex-1 min-w-0 text-left truncate font-medium"
+                        title={item.originalFileName}
+                      >
+                        {item.originalFileName}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => onDeleteModel(item)}
+                        aria-label={`Delete ${item.originalFileName}`}
+                        title="Delete model"
+                        className="shrink-0 rounded p-1 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 disabled:opacity-40 transition-colors"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          className="w-3.5 h-3.5"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M3 6h18M8 6V4h8v2m-1 0v14a1 1 0 01-1 1H10a1 1 0 01-1-1V6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          </>
+        )}
 
         <hr className="border-zinc-800" />
 
@@ -191,14 +264,20 @@ function ViewerControls({
       </div>
 
       {/* Footer Save Action */}
-      <div className="p-5 border-t border-zinc-800 bg-zinc-900">
+      <div className="p-5 border-t border-zinc-800 bg-zinc-900 space-y-2">
         <button
           type="button"
           onClick={onSaveSettings}
-          className="w-full rounded-xl bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+          disabled={isSaving}
+          className="w-full rounded-xl bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-600 disabled:opacity-60 disabled:cursor-wait px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
         >
-          Save Settings
+          {isSaving ? 'Saving Settings...' : 'Save Settings'}
         </button>
+        {lastSavedAt && (
+          <p className="text-center text-[11px] text-zinc-500">
+            Last saved: {new Date(lastSavedAt).toLocaleTimeString()}
+          </p>
+        )}
       </div>
     </aside>
   );

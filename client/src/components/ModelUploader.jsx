@@ -1,16 +1,23 @@
 import { useRef, useState } from 'react';
 import { MAX_MODEL_FILE_SIZE_MB } from '../utils/fileValidation.js';
 
-function ModelUploader({ onFileSelect, errorMessage }) {
+function ModelUploader({
+  onFileSelect,
+  errorMessage,
+  isUploading = false,
+  uploadProgress = 0,
+}) {
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
 
   const handleClick = () => {
-    fileInputRef.current?.click();
+    if (!isUploading) {
+      fileInputRef.current?.click();
+    }
   };
 
   const processFile = (file) => {
-    if (file && onFileSelect) {
+    if (file && !isUploading && onFileSelect) {
       onFileSelect(file);
     }
   };
@@ -24,7 +31,7 @@ function ModelUploader({ onFileSelect, errorMessage }) {
   const handleDragOver = (event) => {
     event.preventDefault();
     event.stopPropagation();
-    setIsDragging(true);
+    if (!isUploading) setIsDragging(true);
   };
 
   const handleDragLeave = (event) => {
@@ -48,6 +55,7 @@ function ModelUploader({ onFileSelect, errorMessage }) {
         type="file"
         accept=".glb,.gltf"
         onChange={handleChange}
+        disabled={isUploading}
         className="hidden"
         aria-label="Upload 3D model file"
       />
@@ -57,37 +65,59 @@ function ModelUploader({ onFileSelect, errorMessage }) {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
+        disabled={isUploading}
         className={`w-full flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-4 py-4 text-center transition-colors ${
-          isDragging
-            ? 'border-indigo-400 bg-indigo-500/10 text-indigo-200'
-            : 'border-zinc-700 bg-zinc-800/50 hover:bg-zinc-800 hover:border-indigo-400/60 text-zinc-100'
+          isUploading
+            ? 'border-indigo-500/40 bg-indigo-500/5 text-zinc-300 cursor-wait'
+            : isDragging
+              ? 'border-indigo-400 bg-indigo-500/10 text-indigo-200'
+              : 'border-zinc-700 bg-zinc-800/50 hover:bg-zinc-800 hover:border-indigo-400/60 text-zinc-100'
         }`}
       >
         <div className="flex items-center gap-2 text-sm font-medium">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            className="w-4 h-4 text-indigo-400"
-            aria-hidden="true"
-          >
-            <path
-              d="M12 16V4m0 0l-4 4m4-4l4 4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>{isDragging ? 'Drop 3D model here' : 'Upload 3D Model'}</span>
+          {isUploading ? (
+            <span className="h-4 w-4 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" />
+          ) : (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="w-4 h-4 text-indigo-400"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 16V4m0 0l-4 4m4-4l4 4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+          <span>
+            {isUploading
+              ? `Uploading... ${uploadProgress}%`
+              : isDragging
+                ? 'Drop 3D model here'
+                : 'Upload 3D Model'}
+          </span>
         </div>
         <span className="text-[11px] text-zinc-400">
           Click or drag &amp; drop (.glb / .gltf, max {MAX_MODEL_FILE_SIZE_MB} MB)
         </span>
       </button>
+
+      {isUploading && (
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+          <div
+            className="h-full bg-indigo-500 transition-all duration-150"
+            style={{ width: `${uploadProgress}%` }}
+          />
+        </div>
+      )}
 
       {errorMessage && (
         <p

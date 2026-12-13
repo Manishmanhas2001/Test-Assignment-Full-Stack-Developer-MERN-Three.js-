@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  deleteModel,
+  extractApiError,
+  fetchModels,
+  fetchViewerSettings,
+  resolveAssetUrl,
+  saveViewerSettings,
+  uploadModel,
+} from '../services/api.js';
+import { validateModelFile } from '../utils/fileValidation.js';
+
+export const DEFAULT_MODEL = {
+  _id: null,
+  fileName: 'sample-product.glb',
+  fileType: 'glb',
+  fileSize: 32356,
+  url: '/models/sample-product.glb',
+  isSample: true,
+};
+
+function mapServerModelToViewer(serverModel) {
+  return {
+    _id: serverModel._id,
+    fileName: serverModel.originalFileName || serverModel.name,
+    fileType: serverModel.fileType,
+    fileSize: serverModel.fileSize,
+    url: resolveAssetUrl(serverModel.fileUrl || serverModel.relativeUrl),
+    isSample: false,
+  };
+}
+
+export function useStudioState() {
+  const [backgroundColor, setBackgroundColor] = useState('#18181b');
+  const [wireframe, setWireframe] = useState(false);
+  const [modelInfo, setModelInfo] = useState(DEFAULT_MODEL);
+  const [models, setModels] = useState([]);
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+  const [lastSavedAt, setLastSavedAt] = useState(null);
+  const [resetTrigger, setResetTrigger] = useState(0);
+  const [zoomAction, setZoomAction] = useState({ direction: 'in', seq: 0 });
+  const [statusMessage, setStatusMessage] = useState('');
+  const toastTimerRef = useRef(null);
+
+  const showTransientStatus = useCallback((message) => {
+    setStatusMessage(message);
+    window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setStatusMessage('');
+    }, 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Hydrate saved viewer settings and uploaded models list from backend on startup
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadInitialStudioData() {
+      const [settingsResult, modelsResult] = await Promise.allSettled([
+        fetchViewerSettings(),
+        fetchModels(),
+      ]);
+
+      if (cancelled) return;
+
+      if (modelsResult.status === 'fulfilled') {
+        setModels(modelsResult.value);
+      }
+
+      if (settingsResult.status === 'fulfilled' && settingsResult.value) {
+        const saved = settingsResult.value;
+        if (saved.backgroundColor) {
+          setBackgroundColor(saved.backgroundColor);
+        }
+        if (typeof saved.wireframe === 'boolean') {
+          setWireframe(saved.wireframe);
+        }
+        if (saved.updatedAt) {
+          setLastSavedAt(saved.updatedAt);
+        }
+        if (saved.model && saved.model.fileUrl) {
+          setModelInfo(mapServerModelToViewer(saved.model));
+        }
+      } else if (
+        settingsResult.status === 'rejected' &&
+        modelsResult.status === 'rejected'
+      ) {
+        showTransientStatus('Backend unavailable — using local sample model');
+      }
+
+      setIsInitializing(false);
+    }
+
+    loadInitialStudioData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showTransientStatus]);
+
+  const handleFileSelect = async (file) => {
+    const validation = validateModelFile(file);
+    if (!validation.valid) {
+      setUploadError(validation.error);
+      return;
+    }
+
+    setUploadError('');
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const uploaded = await uploadModel(file, setUploadProgress);
+      setModels((prev) => [uploaded, ...prev]);
+      setModelInfo(mapServerModelToViewer(uploaded));
+      setResetTrigger((prev) => prev + 1);
+      showTransientStatus(`Uploaded "${uploaded.originalFileName}"`);
+    } catch (error) {
+      const msg = extractApiError(error, 'Failed to upload model.');
+      setUploadError(msg);
+      showTransientStatus(msg);
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const handleSelectModel = (serverModel) => {
+    setUploadError('');
+    setModelInfo(mapServerModelToViewer(serverModel));
+    setResetTrigger((prev) => prev + 1);
+  };
+
+  const handleDeleteModel = async (serverModel) => {
+    setDeletingId(serverModel._id);
+    try {
+      await deleteModel(serverModel._id);
+      setModels((prev) => prev.filter((item) => item._id !== serverModel._id));
+      if (modelInfo._id === serverModel._id) {
+        setModelInfo(DEFAULT_MODEL);
+        setResetTrigger((prev) => prev + 1);
+      }
+      showTransientStatus(`Deleted "${serverModel.originalFileName}"`);
+    } catch (error) {
+      showTransientStatus(extractApiError(error, 'Failed to delete model.'));
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleResetView = () => {
+    setResetTrigger((prev) => prev + 1);
+  };
+
+  const handleResetToDefault = () => {
+    setUploadError('');
+    setModelInfo(DEFAULT_MODEL);
+    setResetTrigger((prev) => prev + 1);
+  };
+
+  const handleZoomIn = () => {
+    setZoomAction((prev) => ({ direction: 'in', seq: prev.seq + 1 }));
+  };
+
+  const handleZoomOut = () => {
+    setZoomAction((prev) => ({ direction: 'out', seq: prev.seq + 1 }));
+  };
+
+  const handleSaveSettings = async () => {
+    setIsSaving(true);
+    try {
+      const saved = await saveViewerSettings({
+        backgroundColor,
+        wireframe,
+        modelId: modelInfo._id || null,
+      });
+      setLastSavedAt(saved.updatedAt || new Date().toISOString());
+      showTransientStatus('Viewer settings saved to MongoDB');
+    } catch (error) {
+      showTransientStatus(extractApiError(error, 'Failed to save settings.'));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return {
+    backgroundColor,
+    setBackgroundColor,
+    wireframe,
+    setWireframe,
+    modelInfo,
+    models,
+    isInitializing,
+    isUploading,
+    uploadProgress,
+    uploadError,
+    isSaving,
+    deletingId,
+    lastSavedAt,
+    resetTrigger,
+    zoomAction,
+    statusMessage,
+    handleFileSelect,
+    handleSelectModel,
+    handleDeleteModel,
+    handleResetView,
+    handleResetToDefault,
+    handleZoomIn,
+    handleZoomOut,
+    handleSaveSettings,
+  };
+}
