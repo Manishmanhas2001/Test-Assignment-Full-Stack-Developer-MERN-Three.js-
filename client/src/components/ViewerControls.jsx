@@ -4,10 +4,11 @@ import ModelUploader from './ModelUploader.jsx';
 import { formatFileSize, normalizeHexColor } from '../utils/fileValidation.js';
 
 const BACKGROUND_PRESETS = [
-  { label: 'Studio Dark', value: '#18181b' },
-  { label: 'Deep Slate', value: '#0f172a' },
-  { label: 'Charcoal', value: '#27272a' },
-  { label: 'Soft Light', value: '#e4e4e7' },
+  { label: 'Obsidian Studio', value: '#18181b' },
+  { label: 'Midnight Slate', value: '#0f172a' },
+  { label: 'Warm Graphite', value: '#27272a' },
+  { label: 'Showroom Light', value: '#f4f4f5' },
+  { label: 'Pure White', value: '#ffffff' },
 ];
 
 const ViewerControls = memo(function ViewerControls({
@@ -40,24 +41,16 @@ const ViewerControls = memo(function ViewerControls({
       aria-label="Viewer Controls"
       className={`${
         isOpen ? 'flex' : 'hidden'
-      } lg:flex flex-col w-full lg:w-80 xl:w-[340px] max-h-[46vh] lg:max-h-none shrink-0 border-t lg:border-t-0 lg:border-l border-zinc-800 bg-zinc-900/95 overflow-y-auto`}
+      } lg:flex flex-col w-full lg:w-80 xl:w-[350px] max-h-[46vh] lg:max-h-none shrink-0 border-t lg:border-t-0 lg:border-l border-zinc-800/90 bg-zinc-900/95 overflow-y-auto`}
     >
       <div className="p-4 sm:p-5 space-y-5 flex-1">
         {/* Upload Section */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              Product Model
+              Asset Upload
             </h2>
-            {isCustomModel && (
-              <button
-                type="button"
-                onClick={onRestoreSample}
-                className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
-              >
-                Use Sample
-              </button>
-            )}
+            <span className="text-[11px] text-zinc-500">GLB / GLTF</span>
           </div>
 
           <ModelUploader
@@ -67,55 +60,53 @@ const ViewerControls = memo(function ViewerControls({
             uploadProgress={uploadProgress}
           />
 
-          <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2.5 space-y-1.5">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-zinc-400">File</span>
+              <span className="text-zinc-500">Active File</span>
               <span
                 title={modelInfo.fileName}
-                className="font-medium text-zinc-200 truncate max-w-[170px]"
+                className="font-medium text-zinc-200 truncate max-w-[175px]"
               >
                 {modelInfo.fileName}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-zinc-400">Format</span>
-              <span className="uppercase text-zinc-300">{modelInfo.fileType}</span>
-            </div>
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-zinc-400">Size</span>
-              <span className="text-zinc-300">
-                {formatFileSize(modelInfo.fileSize)}
+              <span className="text-zinc-500">Format &amp; Size</span>
+              <span className="text-zinc-300 uppercase">
+                {modelInfo.fileType} · {formatFileSize(modelInfo.fileSize)}
               </span>
             </div>
           </div>
         </section>
 
-        <hr className="border-zinc-800" />
+        <hr className="border-zinc-800/80" />
 
-        {/* Uploaded Models Library */}
+        {/* Product Catalog */}
         <ModelList
           models={models}
           activeModelId={modelInfo._id}
+          isSampleActive={!isCustomModel}
           deletingId={deletingId}
           isInitializing={isInitializing}
+          onSelectSample={onRestoreSample}
           onSelectModel={onSelectModel}
           onDeleteModel={onDeleteModel}
         />
 
-        <hr className="border-zinc-800" />
+        <hr className="border-zinc-800/80" />
 
-        {/* Background Color Section */}
+        {/* Showroom Backdrop Section */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              Background Color
+              Studio Backdrop
             </h2>
             <span className="font-mono text-xs text-zinc-400">
               {backgroundColor}
             </span>
           </div>
 
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-6 gap-2">
             {BACKGROUND_PRESETS.map((preset) => {
               const isSelected =
                 backgroundColor.toLowerCase() === preset.value.toLowerCase();
@@ -124,12 +115,12 @@ const ViewerControls = memo(function ViewerControls({
                   key={preset.value}
                   type="button"
                   title={preset.label}
-                  aria-label={`Set background to ${preset.label}`}
+                  aria-label={`Set backdrop to ${preset.label}`}
                   onClick={() => onBackgroundChange(preset.value)}
                   style={{ backgroundColor: preset.value }}
-                  className={`h-9 rounded-lg border transition-all ${
+                  className={`h-8 rounded-lg border transition-all ${
                     isSelected
-                      ? 'border-indigo-400 ring-2 ring-indigo-400/40'
+                      ? 'border-indigo-400 ring-2 ring-indigo-400/40 scale-105'
                       : 'border-zinc-700 hover:border-zinc-500'
                   }`}
                 />
@@ -137,8 +128,8 @@ const ViewerControls = memo(function ViewerControls({
             })}
 
             <label
-              title="Custom color"
-              className="h-9 rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-800 flex items-center justify-center cursor-pointer overflow-hidden"
+              title="Custom backdrop color"
+              className="h-8 rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-800 flex items-center justify-center cursor-pointer overflow-hidden"
             >
               <input
                 type="color"
@@ -151,14 +142,14 @@ const ViewerControls = memo(function ViewerControls({
           </div>
         </section>
 
-        <hr className="border-zinc-800" />
+        <hr className="border-zinc-800/80" />
 
-        {/* Display / Wireframe Section */}
+        {/* Display Mode Section */}
         <section className="space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            Display Mode
+            Inspection Mode
           </h2>
-          <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950/60 px-3.5 py-3">
+          <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-3">
             <div>
               <p className="text-sm font-medium text-zinc-200">Wireframe</p>
               <p className="text-xs text-zinc-500">Inspect mesh topology</p>
@@ -182,10 +173,10 @@ const ViewerControls = memo(function ViewerControls({
           </div>
         </section>
 
-        <hr className="border-zinc-800" />
+        <hr className="border-zinc-800/80" />
 
         {/* Camera Controls Section */}
-        <section className="space-y-3">
+        <section className="space-y-2.5">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
             Camera Controls
           </h2>
@@ -193,14 +184,14 @@ const ViewerControls = memo(function ViewerControls({
             <button
               type="button"
               onClick={onZoomIn}
-              className="rounded-lg border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 active:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
+              className="rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-800 active:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
             >
               Zoom In (+)
             </button>
             <button
               type="button"
               onClick={onZoomOut}
-              className="rounded-lg border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 active:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
+              className="rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-800 active:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
             >
               Zoom Out (-)
             </button>
@@ -208,7 +199,7 @@ const ViewerControls = memo(function ViewerControls({
           <button
             type="button"
             onClick={onResetView}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-800/40 hover:bg-zinc-800 active:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
+            className="w-full rounded-xl border border-zinc-700/80 bg-zinc-800/40 hover:bg-zinc-800 active:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors"
           >
             Reset Camera View
           </button>
@@ -216,18 +207,18 @@ const ViewerControls = memo(function ViewerControls({
       </div>
 
       {/* Footer Save Action */}
-      <div className="p-4 sm:p-5 border-t border-zinc-800 bg-zinc-900 space-y-2">
+      <div className="p-4 sm:p-5 border-t border-zinc-800/90 bg-zinc-900 space-y-2">
         <button
           type="button"
           onClick={onSaveSettings}
           disabled={isSaving}
           className="w-full rounded-xl bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-600 disabled:opacity-60 disabled:cursor-wait px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
         >
-          {isSaving ? 'Saving Settings...' : 'Save Settings'}
+          {isSaving ? 'Saving Settings...' : 'Save Studio Settings'}
         </button>
         {lastSavedAt && (
           <p className="text-center text-[11px] text-zinc-500">
-            Last saved: {new Date(lastSavedAt).toLocaleTimeString()}
+            Last saved at {new Date(lastSavedAt).toLocaleTimeString()}
           </p>
         )}
       </div>

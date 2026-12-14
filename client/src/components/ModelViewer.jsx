@@ -4,7 +4,7 @@ import { Environment, Grid, Lightformer, OrbitControls } from '@react-three/drei
 import * as THREE from 'three';
 import LoadedModel from './LoadedModel.jsx';
 import ViewerErrorBoundary from './ViewerErrorBoundary.jsx';
-import { isLightHexColor } from '../utils/fileValidation.js';
+import { formatFileSize, isLightHexColor } from '../utils/fileValidation.js';
 
 const DEFAULT_CAMERA_OFFSET = new THREE.Vector3(2.8, 1.9, 3.2);
 const MIN_CAMERA_DISTANCE = 1.1;
@@ -80,10 +80,14 @@ const ModelViewer = memo(function ModelViewer({
   modelUrl,
   backgroundColor,
   wireframe,
+  autoRotate,
+  showGrid,
   modelInfo,
   isInitializing,
   resetTrigger,
   zoomAction,
+  onToggleAutoRotate,
+  onToggleGrid,
   onZoomIn,
   onZoomOut,
   onResetView,
@@ -209,23 +213,27 @@ const ModelViewer = memo(function ModelViewer({
             <shadowMaterial transparent opacity={isLightBg ? 0.16 : 0.28} />
           </mesh>
 
-          <Grid
-            position={[0, 0, 0]}
-            args={[14, 14]}
-            cellSize={0.5}
-            cellThickness={0.6}
-            cellColor={isLightBg ? '#a1a1aa' : '#52525b'}
-            sectionSize={2}
-            sectionThickness={1}
-            sectionColor="#71717a"
-            fadeDistance={16}
-            fadeStrength={1.5}
-            infiniteGrid
-          />
+          {showGrid && (
+            <Grid
+              position={[0, 0, 0]}
+              args={[14, 14]}
+              cellSize={0.5}
+              cellThickness={0.6}
+              cellColor={isLightBg ? '#a1a1aa' : '#52525b'}
+              sectionSize={2}
+              sectionThickness={1}
+              sectionColor="#71717a"
+              fadeDistance={16}
+              fadeStrength={1.5}
+              infiniteGrid
+            />
+          )}
 
           <OrbitControls
             ref={controlsRef}
             makeDefault
+            autoRotate={autoRotate}
+            autoRotateSpeed={1.6}
             enableDamping
             dampingFactor={0.08}
             minDistance={MIN_CAMERA_DISTANCE}
@@ -234,6 +242,12 @@ const ModelViewer = memo(function ModelViewer({
           />
         </Canvas>
       </ViewerErrorBoundary>
+
+      {/* Top-left subtle showroom interaction badge */}
+      <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 z-10 hidden sm:inline-flex items-center gap-2 rounded-full border border-white/10 bg-zinc-950/65 backdrop-blur-md px-3 py-1 text-[11px] text-zinc-300">
+        <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
+        <span>Drag to orbit · Scroll to zoom · Right-drag to pan</span>
+      </div>
 
       {/* Loading Indicator Overlay */}
       {(isLoading || isInitializing) && !contextLost && (
@@ -262,22 +276,50 @@ const ModelViewer = memo(function ModelViewer({
         </div>
       )}
 
-      {/* Bottom-left active model badge */}
-      <div className="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10 flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-950/80 backdrop-blur-md px-2.5 py-1.5 text-xs text-zinc-300">
-        <span className="font-medium text-zinc-100 truncate max-w-[140px] sm:max-w-[210px]">
-          {modelInfo.fileName}
-        </span>
-        <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-zinc-400">
+      {/* Bottom-left active product telemetry card */}
+      <div className="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10 flex items-center gap-2.5 rounded-xl border border-white/10 bg-zinc-950/80 backdrop-blur-md px-3 py-2 text-xs text-zinc-300 shadow-lg">
+        <div className="min-w-0">
+          <p className="font-medium text-zinc-100 truncate max-w-[140px] sm:max-w-[210px]">
+            {modelInfo.fileName}
+          </p>
+          <p className="text-[10px] text-zinc-400">
+            {formatFileSize(modelInfo.fileSize)}
+          </p>
+        </div>
+        <span className="rounded-md bg-indigo-500/15 border border-indigo-400/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
           {modelInfo.fileType}
         </span>
       </div>
 
-      {/* Bottom-right quick camera toolbar */}
+      {/* Bottom-right showroom quick toolbar */}
       <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-1.5 sm:gap-2">
-        <span className="hidden md:inline-flex items-center rounded-lg border border-white/10 bg-zinc-950/70 backdrop-blur-md px-2.5 py-1.5 text-[11px] text-zinc-400">
-          Drag: Orbit · Scroll: Zoom · Right-drag: Pan
-        </span>
-        <div className="inline-flex items-center rounded-lg border border-white/10 bg-zinc-950/80 backdrop-blur-md overflow-hidden">
+        <div className="inline-flex items-center rounded-xl border border-white/10 bg-zinc-950/80 backdrop-blur-md overflow-hidden shadow-lg">
+          <button
+            type="button"
+            onClick={onToggleAutoRotate}
+            aria-pressed={autoRotate}
+            title="Toggle 360° turntable spin"
+            className={`px-2.5 py-1.5 text-xs font-medium transition-colors border-r border-white/10 ${
+              autoRotate
+                ? 'bg-indigo-500/25 text-indigo-200'
+                : 'text-zinc-300 hover:bg-zinc-900'
+            }`}
+          >
+            360°
+          </button>
+          <button
+            type="button"
+            onClick={onToggleGrid}
+            aria-pressed={showGrid}
+            title="Toggle floor grid"
+            className={`hidden sm:inline-block px-2.5 py-1.5 text-xs font-medium transition-colors border-r border-white/10 ${
+              showGrid
+                ? 'bg-zinc-800/80 text-zinc-100'
+                : 'text-zinc-400 hover:bg-zinc-900'
+            }`}
+          >
+            Grid
+          </button>
           <button
             type="button"
             onClick={onZoomIn}

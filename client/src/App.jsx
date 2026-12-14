@@ -12,6 +12,9 @@ const TOAST_STYLES = {
 
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [showGrid, setShowGrid] = useState(true);
+
   const {
     backgroundColor,
     setBackgroundColor,
@@ -48,12 +51,22 @@ function App() {
     setWireframe((prev) => !prev);
   }, [setWireframe]);
 
+  const handleToggleAutoRotate = useCallback(() => {
+    setAutoRotate((prev) => !prev);
+  }, []);
+
+  const handleToggleGrid = useCallback(() => {
+    setShowGrid((prev) => !prev);
+  }, []);
+
   return (
     <div className="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
       <Navbar
         modelName={modelInfo.fileName}
+        isUploading={isUploading}
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={handleToggleSidebar}
+        onQuickUpload={handleFileSelect}
       />
 
       <main className="relative flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
@@ -61,10 +74,14 @@ function App() {
           modelUrl={modelInfo.url}
           backgroundColor={backgroundColor}
           wireframe={wireframe}
+          autoRotate={autoRotate}
+          showGrid={showGrid}
           modelInfo={modelInfo}
           isInitializing={isInitializing}
           resetTrigger={resetTrigger}
           zoomAction={zoomAction}
+          onToggleAutoRotate={handleToggleAutoRotate}
+          onToggleGrid={handleToggleGrid}
           onZoomIn={handleZoomIn}
           onZoomOut={handleZoomOut}
           onResetView={handleResetView}
@@ -100,7 +117,7 @@ function App() {
         {status && (
           <div
             role="status"
-            className={`fixed top-16 right-4 lg:top-auto lg:bottom-5 lg:right-auto lg:left-6 z-50 flex items-center gap-2.5 rounded-lg border px-3.5 py-2 text-xs shadow-xl backdrop-blur-md ${
+            className={`fixed top-16 right-4 lg:top-auto lg:bottom-5 lg:right-auto lg:left-6 z-50 flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-xs shadow-xl backdrop-blur-md ${
               TOAST_STYLES[status.type] || TOAST_STYLES.info
             }`}
           >

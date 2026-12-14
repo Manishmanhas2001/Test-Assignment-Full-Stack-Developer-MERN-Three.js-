@@ -1,10 +1,13 @@
 import { memo } from 'react';
+import { formatFileSize } from '../utils/fileValidation.js';
 
 const ModelList = memo(function ModelList({
   models,
   activeModelId,
+  isSampleActive,
   deletingId,
   isInitializing,
+  onSelectSample,
   onSelectModel,
   onDeleteModel,
 }) {
@@ -12,40 +15,80 @@ const ModelList = memo(function ModelList({
     <section className="space-y-2.5">
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-          Uploaded Library
+          Product Catalog
         </h2>
-        <span className="text-[11px] text-zinc-500">{models.length}</span>
+        <span className="rounded-full bg-zinc-800/80 px-2 py-0.5 text-[10px] font-medium text-zinc-400">
+          {models.length + 1} items
+        </span>
       </div>
 
+      {/* Default Sample Item */}
+      <button
+        type="button"
+        onClick={onSelectSample}
+        className={`w-full flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-left transition-all ${
+          isSampleActive
+            ? 'border-indigo-500/60 bg-indigo-500/10 ring-1 ring-indigo-500/20'
+            : 'border-zinc-800 bg-zinc-950/60 hover:border-zinc-700'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="h-7 w-7 rounded-lg bg-zinc-800 border border-zinc-700/80 flex items-center justify-center text-[10px] font-semibold uppercase text-indigo-300 shrink-0">
+            GLB
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-zinc-100 truncate">
+              Studio Smart Speaker
+            </p>
+            <p className="text-[10px] text-zinc-500">
+              Built-in sample · 31.6 KB
+            </p>
+          </div>
+        </div>
+        {isSampleActive && (
+          <span className="h-2 w-2 rounded-full bg-indigo-400 shrink-0" />
+        )}
+      </button>
+
       {isInitializing ? (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-950/40 px-3 py-3 text-xs text-zinc-500">
-          Loading saved models...
+        <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 px-3 py-3 text-xs text-zinc-500">
+          Syncing catalog from MongoDB...
         </div>
       ) : models.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-zinc-800 bg-zinc-950/30 px-3 py-3 text-center text-xs text-zinc-500">
-          No custom models uploaded yet.
+        <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/30 px-3 py-3 text-center text-[11px] text-zinc-500">
+          Upload a custom .glb or .gltf model to add it to your catalog.
         </div>
       ) : (
-        <ul className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+        <ul className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
           {models.map((item) => {
             const isActive = activeModelId === item._id;
             const isDeleting = deletingId === item._id;
             return (
               <li
                 key={item._id}
-                className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                className={`group flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-all ${
                   isActive
-                    ? 'border-indigo-500/50 bg-indigo-500/10 text-zinc-100'
-                    : 'border-zinc-800 bg-zinc-950/50 text-zinc-300 hover:border-zinc-700'
+                    ? 'border-indigo-500/60 bg-indigo-500/10 ring-1 ring-indigo-500/20'
+                    : 'border-zinc-800 bg-zinc-950/50 hover:border-zinc-700'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => onSelectModel(item)}
-                  className="flex-1 min-w-0 text-left truncate font-medium"
+                  className="flex items-center gap-2.5 flex-1 min-w-0 text-left"
                   title={item.originalFileName}
                 >
-                  {item.originalFileName}
+                  <span className="h-7 w-7 rounded-lg bg-zinc-800/90 border border-zinc-700/70 flex items-center justify-center text-[10px] font-semibold uppercase text-zinc-300 shrink-0">
+                    {item.fileType}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-zinc-100 truncate">
+                      {item.originalFileName}
+                    </p>
+                    <p className="text-[10px] text-zinc-500">
+                      {formatFileSize(item.fileSize)}
+                    </p>
+                  </div>
                 </button>
                 <button
                   type="button"
@@ -53,7 +96,7 @@ const ModelList = memo(function ModelList({
                   onClick={() => onDeleteModel(item)}
                   aria-label={`Delete ${item.originalFileName}`}
                   title="Delete model"
-                  className="shrink-0 rounded p-1 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 disabled:opacity-40 transition-colors"
+                  className="shrink-0 rounded-lg p-1.5 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 disabled:opacity-40 transition-colors"
                 >
                   <svg
                     viewBox="0 0 24 24"
